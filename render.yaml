@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: datos-colombia-mcp
+    runtime: python
+    plan: free
+    numInstances: 1 # Los límites viven en memoria: con más instancias no se compartirían.
+    buildCommand: uv sync --frozen --no-dev
+    startCommand: >-
+      uv run --frozen --no-dev uvicorn datos_colombia_mcp.server:create_http_app
+      --factory --host 0.0.0.0 --port $PORT --no-access-log
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: UV_VERSION
+        value: 0.14.0
+      - key: DEMO_DAILY_QUERIES
+        value: "3"
+      - key: DEMO_CALLS_PER_MINUTE
+        value: "30"
+      - key: DEMO_DAILY_TOTAL
+        value: "500"
+      - key: SOCRATA_APP_TOKEN # Opcional: aumenta la cuota en datos.gov.co.
+        sync: false
