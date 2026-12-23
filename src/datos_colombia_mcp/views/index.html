@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pregúntale a los Datos Abiertos de Colombia</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+<main>
+  <h1>Pregúntale a los Datos Abiertos de Colombia</h1>
+  <p>Una IA busca en datos.gov.co y te responde con la fuente y la fecha de los datos.</p>
+
+  <form id="form">
+    <label for="question">Tu pregunta</label>
+    <textarea id="question" maxlength="500" required></textarea>
+    <div class="actions">
+      <p id="status" class="muted" role="status"></p>
+      <button id="send" class="primary" type="submit">Preguntar</button>
+    </div>
+  </form>
+
+  <section id="answers" aria-live="polite"></section>
+
+  <p class="muted">
+    Cada pregunta es independiente: el chat no recuerda las anteriores. La IA puede
+    equivocarse, así que verifica los datos importantes en la fuente. Tu pregunta se envía al
+    proveedor de IA; no escribas datos personales.
+  </p>
+
+  <h2>Qué puedes preguntar</h2>
+  <p>Elige una pregunta para copiarla arriba. Puedes cambiarla antes de enviarla.</p>
+  <div class="topics">
+    <section>
+      <h3>Economía</h3>
+      <button type="button" class="suggestion">¿Cuál es la TRM de hoy?</button>
+      <button type="button" class="suggestion">¿Cuál fue la TRM más alta de este año?</button>
+    </section>
+    <section>
+      <h3>Contratación pública</h3>
+      <button type="button" class="suggestion">¿Qué entidades firmaron más contratos en SECOP II este año?</button>
+      <button type="button" class="suggestion">¿Cuáles son los contratos más grandes de Medellín en SECOP II este año?</button>
+    </section>
+    <section>
+      <h3>Seguridad</h3>
+      <button type="button" class="suggestion">¿Qué municipios reportan más hurtos a personas este año?</button>
+      <button type="button" class="suggestion">¿Cuántos homicidios hubo por departamento este año?</button>
+    </section>
+    <section>
+      <h3>Salud</h3>
+      <button type="button" class="suggestion">¿Qué laboratorios tienen más medicamentos vigentes?</button>
+      <button type="button" class="suggestion">¿Cuántas sedes de servicios de salud hay en Nariño?</button>
+    </section>
+    <section>
+      <h3>Ambiente y movilidad</h3>
+      <button type="button" class="suggestion">¿Qué PM2.5 registra Bucaramanga en «Calidad del Aire en Colombia (Promedio Anual)»?</button>
+      <button type="button" class="suggestion">¿Cuántos vehículos eléctricos, sin contar híbridos, se registraron cada año?</button>
+    </section>
+    <section>
+      <h3>Turismo e internet</h3>
+      <button type="button" class="suggestion">¿De qué países llegaron más extranjeros no residentes en 2025?</button>
+      <button type="button" class="suggestion">¿Qué municipios tienen mayor penetración de internet fijo?</button>
+    </section>
+  </div>
+
+  <h2>Los 10 datasets más vistos</h2>
+  <p id="popular-note" class="muted">Cargando la lista…</p>
+  <ol id="popular" class="popular"></ol>
+
+  <h2>¿Ya usas Claude, Cursor u otra IA?</h2>
+  <p>Conecta este servidor MCP a tu propia IA y pregunta sin límite diario. En Claude Code:</p>
+  <pre><code id="command"></code></pre>
+  <p class="muted">
+    Proyecto independiente, sin relación oficial con datos.gov.co.
+    <a href="https://github.com/flpp111417/colombia-MCP-data">Código e instrucciones</a>
+  </p>
+</main>
+</body>
+</html>

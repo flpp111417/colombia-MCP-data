@@ -4,7 +4,7 @@ import httpx
 import pytest
 import respx
 
-from datos_colombia_mcp.socrata import BASE_URL, SocrataClient, SocrataError
+from datos_colombia_mcp.models.socrata import BASE_URL, SocrataClient, SocrataError
 
 pytestmark = pytest.mark.anyio
 RESOURCE = "/resource/32sa-8pi3.json"

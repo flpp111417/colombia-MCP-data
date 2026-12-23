@@ -13,11 +13,19 @@ services:
     envVars:
       - key: UV_VERSION
         value: 0.14.0
-      - key: DEMO_DAILY_QUERIES
+      - key: LLM_API_KEY # Clave del proveedor de IA. Sin ella, el chat se desactiva.
+        sync: false
+      - key: LLM_BASE_URL
+        value: https://integrate.api.nvidia.com/v1
+      - key: LLM_MODEL
+        value: nvidia/nemotron-3.5-lightning-30b-a3b
+      - key: CHAT_DAILY_QUESTIONS
         value: "3"
-      - key: DEMO_CALLS_PER_MINUTE
+      - key: CALLS_PER_MINUTE
         value: "30"
-      - key: DEMO_DAILY_TOTAL
-        value: "500"
+      - key: LLM_CALLS_PER_MINUTE
+        value: "30"
+      - key: CHAT_DAILY_TOTAL
+        value: "100"
       - key: SOCRATA_APP_TOKEN # Opcional: aumenta la cuota en datos.gov.co.
         sync: false

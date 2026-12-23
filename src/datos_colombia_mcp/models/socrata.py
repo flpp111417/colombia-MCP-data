@@ -14,6 +14,8 @@ MAX_ROWS = 100
 MAX_DESCRIPTION = 300
 
 _VALID_ID = re.compile(r"[a-z0-9]{4}-[a-z0-9]{4}")
+_COUNTS_ROWS = re.compile(r"count\(\s*\*\s*\)", re.IGNORECASE)
+_QUANTITY = re.compile(r"cantidad|cant_|(total|numero|n_mero)_?(de_)?casos")
 _TRANSIENT_STATUSES = {429, 500, 502, 503, 504}
 
 
@@ -49,6 +51,16 @@ def _unix_date(seconds: int | None) -> str | None:
     return datetime.fromtimestamp(seconds, UTC).date().isoformat()
 
 
+def _summary(resource: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "id": resource["id"],
+        "name": resource["name"],
+        "publisher": resource.get("attribution"),
+        "description": _truncate(resource.get("description")),
+        "data_updated_at": (resource.get("data_updated_at") or "")[:10] or None,
+    }
+
+
 class SocrataClient:
     def __init__(self, app_token: str | None = None, retry_delay: float = 1.0):
         self._retry_delay = retry_delay
@@ -69,27 +81,31 @@ class SocrataClient:
 
     async def search(self, text: str, limit: int = 10) -> list[dict[str, Any]]:
         """Busca datasets en el catálogo."""
+        return [_summary(r) for r in await self._catalog(limit, q=text)]
+
+    async def most_viewed(self, limit: int = 10) -> list[dict[str, Any]]:
+        """Devuelve los datasets con más visitas en la última semana."""
+        resources = await self._catalog(limit, order="page_views_last_week")
+        return [
+            {
+                **_summary(r),
+                "weekly_views": (r.get("page_views") or {}).get("page_views_last_week", 0),
+            }
+            for r in resources
+        ]
+
+    async def _catalog(self, limit: int, **params: str) -> list[dict[str, Any]]:
         data = await self._get(
             "/api/catalog/v1",
             {
                 "domains": HOST,
                 "search_context": HOST,
                 "only": "dataset",
-                "q": text,
                 "limit": _validate_limit(limit),
+                **params,
             },
         )
-        return [
-            {
-                "id": r["resource"]["id"],
-                "name": r["resource"]["name"],
-                "publisher": r["resource"].get("attribution"),
-                "description": _truncate(r["resource"].get("description")),
-                "data_updated_at": (r["resource"].get("data_updated_at") or "")[:10]
-                or None,
-            }
-            for r in data["results"]
-        ]
+        return [r["resource"] for r in data["results"]]
 
     async def describe(self, dataset_id: str) -> dict[str, Any]:
         """Devuelve las columnas y los metadatos de un dataset."""
@@ -126,6 +142,31 @@ class SocrataClient:
         clauses = {"$select": select, "$where": where, "$order": order, "$group": group}
         params.update({k: v for k, v in clauses.items() if v})
         return await self._get(f"/resource/{validate_id(dataset_id)}.json", params)
+
+    async def query_warnings(
+        self, dataset_id: str, *, select: str | None, order: str | None, truncated: bool
+    ) -> list[str]:
+        """Señala lecturas engañosas de un resultado, para que el LLM pueda corregirlas."""
+        warnings = []
+        if truncated and not order:
+            warnings.append(
+                "Resultado recortado y sin orden: puede omitir lo más reciente o lo mayor. "
+                "Repite la consulta con order, p. ej. por fecha o año DESC."
+            )
+        if select and _COUNTS_ROWS.search(select):
+            try:
+                columns = (await self.describe(dataset_id))["columns"]
+            except SocrataError:
+                return warnings  # El aviso es una ayuda: su fallo no invalida los datos.
+            for column in columns:
+                if column["type"] == "number" and _QUANTITY.match(column["field"]):
+                    field = column["field"]
+                    warnings.append(
+                        f"count(*) cuenta filas, no casos. Si '{field}' dice cuántos casos "
+                        f"agrupa cada fila, la cifra correcta es sum({field}): repite la "
+                        "consulta."
+                    )
+        return warnings
 
     async def trm(self, on_date: date | None = None) -> dict[str, Any]:
         """Devuelve la TRM vigente en una fecha, o la más reciente publicada."""

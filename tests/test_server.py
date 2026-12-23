@@ -4,8 +4,8 @@ import pytest
 import respx
 from mcp import Client
 
+from datos_colombia_mcp.models.socrata import BASE_URL
 from datos_colombia_mcp.server import mcp
-from datos_colombia_mcp.socrata import BASE_URL
 
 pytestmark = pytest.mark.anyio
 RESOURCE = "/resource/32sa-8pi3.json"
@@ -75,6 +75,35 @@ async def test_query_warns_when_truncated(api, limit, may_have_more):
         "$order": "a",
         "$group": "a",
     }
+
+
+@pytest.mark.parametrize(
+    ("arguments", "expected"),
+    [
+        ({"select": "anio, COUNT( * ) AS n", "group": "anio"}, ["sum(cantidad)"]),
+        ({"select": "sum(cantidad)"}, []),
+        ({"limit": 1}, ["sin orden"]),
+        ({"limit": 1, "order": "anio DESC"}, []),
+    ],
+)
+async def test_query_warns_about_misleading_results(api, arguments, expected):
+    columns = [
+        {"fieldName": "anio", "dataTypeName": "number"},
+        {"fieldName": "cantidad", "dataTypeName": "number"},
+    ]
+    api.get(RESOURCE).respond(json=[{"n": "1"}])
+    api.get("/api/views/32sa-8pi3.json").respond(json={"columns": columns})
+    r = await call("query_dataset", dataset_id="32sa-8pi3", **arguments)
+    warnings = r.structured_content["warnings"]
+    assert len(warnings) == len(expected)
+    assert all(e in w for e, w in zip(expected, warnings, strict=True))
+
+
+async def test_query_survives_a_failed_warning_check(api):
+    api.get(RESOURCE).respond(json=[{"n": "1"}])
+    api.get("/api/views/32sa-8pi3.json").respond(404)
+    r = await call("query_dataset", dataset_id="32sa-8pi3", select="count(*) AS n")
+    assert not r.is_error and r.structured_content["warnings"] == []
 
 
 async def test_trm_parses_date(api):
